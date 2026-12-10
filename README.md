@@ -78,6 +78,7 @@ marmo-e-anima/
 ├── package.json                        ← Vite come dev server (`npm run dev`)
 ├── package-lock.json
 ├── Antonio-Canova-biografia-e-opere.jpg ← Retratto nella schermata d'ingresso
+├── vendor/three/                       ← Three.js r128 + loader self-hosted (nessuna richiesta esterna)
 ├── statue_pics/
 │   └── *.jpg                           ← Foto delle opere (tele dei pannelli)
 └── models/
@@ -89,8 +90,8 @@ marmo-e-anima/
 
 ## Stack tecnico
 
-- **Three.js r128** — motore 3D WebGL
-- **GLTFLoader + DRACOLoader** — caricamento dei modelli GLB compressi con Draco
+- **Three.js r128** — motore 3D WebGL, self-hosted in `vendor/three/` (zero richieste a CDN esterni)
+- **GLTFLoader + DRACOLoader** — caricamento dei modelli GLB compressi con Draco, decoder self-hosted in `vendor/three/draco/`
 - **Pointer Lock API** — controllo mouse in first-person
 - **Canvas 2D API** — texture procedurali (pavimento a diamanti, soffitto a cassettoni, minimappa)
 - **Vite 5** — solo dev server; a runtime zero dipendenze npm (vanilla HTML + JS)

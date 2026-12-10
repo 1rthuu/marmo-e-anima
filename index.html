@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>MARMO E ANIMA — Una Mostra su Antonio Canova</title>
   <meta name="description" content="Un museo virtuale interattivo dedicato ai capolavori neoclassici di Antonio Canova. Cinque sculture, un'unica emozione.">
   <style>
@@ -801,12 +803,11 @@
     </div>
   </div>
 
-  <!-- Three.js -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+  <!-- Three.js r128 — self-hosted in vendor/, no external requests -->
+  <script src="vendor/three/three.min.js"></script>
+  <script src="vendor/three/GLTFLoader.js"></script>
+  <script src="vendor/three/DRACOLoader.js"></script>
+  <script src="vendor/three/OrbitControls.js"></script>
 
   <script>
   'use strict';
@@ -2115,7 +2116,7 @@
 
   const loader = new THREE.GLTFLoader();
   const dracoLoader = new THREE.DRACOLoader();
-  dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');
+  dracoLoader.setDecoderPath('vendor/three/draco/');
   loader.setDRACOLoader(dracoLoader);
 
   // Material factory
@@ -2667,9 +2668,7 @@
     if (!inspectLoader) {
       inspectLoader = new THREE.GLTFLoader();
       const iDraco = new THREE.DRACOLoader();
-      iDraco.setDecoderPath(
-        'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/'
-      );
+      iDraco.setDecoderPath('vendor/three/draco/');
       inspectLoader.setDRACOLoader(iDraco);
     }
 
