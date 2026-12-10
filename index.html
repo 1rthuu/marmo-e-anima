@@ -954,6 +954,16 @@
     { type:'cylinder', cx:12,  cz:5,  r:1.2 },
   ];
 
+  // Pedestal collision (footprint 1.5 x 1.5 under each sculpture):
+  // without these the player can walk straight through pedestals and statues.
+  ARTWORKS.forEach(art => {
+    COLLISION_BOXES.push({
+      type: 'wall',
+      minX: art.position.x - 0.75, maxX: art.position.x + 0.75,
+      minZ: art.position.z - 0.75, maxZ: art.position.z + 0.75
+    });
+  });
+
   // ═══════════════════════════════════════════════════════════════════
   // THREE.JS SETUP
   // ═══════════════════════════════════════════════════════════════════
@@ -2216,6 +2226,18 @@
     });
   }
 
+  // Pre-allocated LOD materials — shared instances reused across transitions.
+  // Creating a fresh material every time the player crosses a distance
+  // threshold generated garbage and recompiled shaders (visible hitching).
+  const LOD_MATS = {
+    high:   makeMarbleMat('high'),
+    medium: makeMarbleMat('medium'),
+    far: new THREE.MeshStandardMaterial({
+      color: 0xf5f2ec, roughness: 0.4, metalness: 0.0,
+      envMapIntensity: 0.2, side: THREE.DoubleSide
+    })
+  };
+
   // Place model on pedestal using artwork's targetHeight
   function placeModel(model, art) {
     const targetH = art.targetHeight || 1.8;
@@ -2252,19 +2274,42 @@
     art.mesh = ph; // so proximity detection works immediately
   });
 
-  // Kick off loading for all artworks immediately so the loading bar fills on startup
-  ARTWORKS.forEach(art => loadModel(art));
+  // Progressive loading: queue models ordered by distance from the spawn
+  // position and download at most LOAD_CONCURRENCY at a time. Six simultaneous
+  // large GLB transfers saturate the connection and delay every artwork; a
+  // small concurrency window makes the nearest sculptures ready much sooner.
+  // The loading bar still fills as each model finishes.
+  const LOAD_CONCURRENCY = 2;
+  let activeLoads = 0;
+  const loadQueue = ARTWORKS.slice().sort((a, b) => {
+    const distSq = art => {
+      const dx = art.position.x - camera.position.x;
+      const dz = art.position.z - camera.position.z;
+      return dx * dx + dz * dz;
+    };
+    return distSq(a) - distSq(b);
+  });
+
+  function pumpLoadQueue() {
+    while (activeLoads < LOAD_CONCURRENCY && loadQueue.length > 0) {
+      const next = loadQueue.shift();
+      if (next.loadState === 'idle') loadModel(next);
+    }
+  }
+
+  pumpLoadQueue();
 
   // Load one model
   function loadModel(art) {
     if (art.loadState !== 'idle') return;
     art.loadState = 'loading';
+    activeLoads++;
     loader.load(
       art.model,
       (gltf) => {
         const model = gltf.scene;
         placeModel(model, art);
-        const mat = makeMarbleMat('high');
+        const mat = LOD_MATS.high;
         model.traverse(child => {
           if (child.isMesh) {
             child.material      = mat;
@@ -2280,12 +2325,16 @@
         art.mesh = model;
         scene.add(model);
         updateLoadingBar();
+        activeLoads--;
+        pumpLoadQueue();
       },
       undefined,
       (err) => {
         art.loadState = 'error';
         console.error('FAILED TO LOAD: ' + art.model, err);
         updateLoadingBar();
+        activeLoads--;
+        pumpLoadQueue();
       }
     );
   }
@@ -2316,11 +2365,7 @@
           art.lodMesh.visible = true;
           art.placeholder.visible = false;
           if (art.currentMat !== 'far') {
-            const m = new THREE.MeshStandardMaterial({
-              color: 0xf5f2ec, roughness: 0.4, metalness: 0.0,
-              envMapIntensity: 0.2, side: THREE.DoubleSide
-            });
-            art.lodMesh.traverse(c => { if (c.isMesh) c.material = m; });
+            art.lodMesh.traverse(c => { if (c.isMesh) c.material = LOD_MATS.far; });
             art.currentMat = 'far';
           }
         } else { art.placeholder.visible = true; }
@@ -2332,8 +2377,7 @@
           art.lodMesh.visible = true;
           art.placeholder.visible = false;
           if (art.currentMat !== 'medium') {
-            const m = makeMarbleMat('medium');
-            art.lodMesh.traverse(c => { if (c.isMesh) c.material = m; });
+            art.lodMesh.traverse(c => { if (c.isMesh) c.material = LOD_MATS.medium; });
             art.currentMat = 'medium';
           }
         } else { art.placeholder.visible = true; }
@@ -2345,8 +2389,7 @@
           art.lodMesh.visible = true;
           art.placeholder.visible = false;
           if (art.currentMat !== 'high') {
-            const m = makeMarbleMat('high');
-            art.lodMesh.traverse(c => { if (c.isMesh) c.material = m; });
+            art.lodMesh.traverse(c => { if (c.isMesh) c.material = LOD_MATS.high; });
             art.currentMat = 'high';
           }
         } else { art.placeholder.visible = dist < 8; }
