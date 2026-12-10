@@ -16,8 +16,8 @@ L'intera applicazione è contenuta in **un singolo file `index.html`** (≈1200 
 
 | Layer | Tecnologia | Versione |
 |---|---|---|
-| Motore 3D | Three.js | r128 (CDN) |
-| Loader modelli | GLTFLoader | r128 (CDN jsDelivr) |
+| Motore 3D | Three.js | r128 (self-hosted in `vendor/three/`) |
+| Loader modelli | GLTFLoader | r128 (self-hosted in `vendor/three/`) |
 | Dev server | Vite | ^5.4.0 (npm) |
 | Linguaggio | Vanilla JavaScript (ES6+) | — |
 | Stile UI | Vanilla CSS | — |
